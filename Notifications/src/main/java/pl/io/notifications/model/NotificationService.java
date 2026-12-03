@@ -1,11 +1,13 @@
 package pl.io.notifications.model;
 
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 
 @Service
 public class NotificationService implements NotificationSender {
 
-    EventProvider eventProvider;
+    private final EventProvider eventProvider;
 
     public NotificationService(EventProvider eventProvider) {
         this.eventProvider = eventProvider;
@@ -13,15 +15,38 @@ public class NotificationService implements NotificationSender {
 
     @Override
     public Notification sendNotification(int eventId, String type, String message) {
+        return createNotification(eventId, type, message);
+    }
+
+    @Override
+    public Notification sendNotification(int eventId, int userId, String type, String message) {
+        return createNotification(eventId, userId, type, message);
+    }
+
+    public Notification createNotification(int eventId, String type, String message) {
         Notification notification = new Notification();
         // TODO: actual implementation
         return notification;
     }
 
-    @Override
-    public Notification sendNotification(int eventId, int userId, String type, String message) {
+    public Notification createNotification(int eventId, int userId, String type, String message) {
         Notification notification = new Notification();
         // TODO: actual implementation
         return notification;
+    }
+
+    public List<Notification> getNotifications() {
+        // TODO: actual implementation
+        return List.of();
+    }
+
+    public Notification getNotificationDetails(int notifcationId) {
+        Notification notification = new Notification();
+        // TODO: actual implementation
+        return notification;
+    }
+
+    public void markAsRead(int notificationId) {
+        // TODO: actual implementation
     }
 }
