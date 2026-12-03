@@ -14,12 +14,14 @@ public class NotificationService implements NotificationSender {
     @Override
     public Notification sendNotification(int eventId, String type, String message) {
         Notification notification = new Notification();
+        // TODO: actual implementation
         return notification;
     }
 
     @Override
     public Notification sendNotification(int eventId, int userId, String type, String message) {
         Notification notification = new Notification();
+        // TODO: actual implementation
         return notification;
     }
 }
