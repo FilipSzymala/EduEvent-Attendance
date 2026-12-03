@@ -1,6 +1,9 @@
-package pl.io.notifications.model;
+package pl.io.notifications.controller;
 
 import java.util.List;
+
+import pl.io.notifications.model.Notification;
+import pl.io.notifications.service.NotificationService;
 
 public class NotificationCenterController {
     private final NotificationService notificationService;
