@@ -2,15 +2,36 @@ package pl.io.notifications.model;
 
 import java.time.LocalDateTime;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "notifications")
 public class Notification {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
     private int eventId;
     private int userId;
+    @Enumerated(EnumType.STRING)
     private NotificationType type;
     private String title;
     private String message;
     private boolean isRead = false;
     private LocalDateTime createdAt;
+
+    @PrePersist
+    protected void onCreate() {
+        if (this.createdAt == null) {
+            this.createdAt = LocalDateTime.now();
+        }
+    }
 
     public int getId() {
         return id;
@@ -60,8 +81,8 @@ public class Notification {
         this.message = message;
     }
 
-    public void markAsRead() {
-        isRead = true;
+    public boolean isRead() {
+        return isRead;
     }
 
     public void setRead(boolean isRead) {
@@ -74,5 +95,9 @@ public class Notification {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public void markAsRead() {
+        isRead = true;
     }
 }
