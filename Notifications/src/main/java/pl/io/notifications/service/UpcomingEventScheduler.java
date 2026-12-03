@@ -1,4 +1,6 @@
-package pl.io.notifications.model;
+package pl.io.notifications.service;
+
+import pl.io.notifications.api.EventProvider;
 
 public class UpcomingEventScheduler {
     private final NotificationService notificationService;

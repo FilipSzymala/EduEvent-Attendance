@@ -1,8 +1,12 @@
-package pl.io.notifications.model;
+package pl.io.notifications.service;
 
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+
+import pl.io.notifications.api.EventProvider;
+import pl.io.notifications.api.NotificationSender;
+import pl.io.notifications.model.Notification;
 
 @Service
 public class NotificationService implements NotificationSender {

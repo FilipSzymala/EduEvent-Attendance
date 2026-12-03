@@ -1,4 +1,6 @@
-package pl.io.notifications.model;
+package pl.io.notifications.api;
+
+import pl.io.notifications.model.Notification;
 
 public interface NotificationSender {
     public Notification sendNotification(int eventId, String type, String message);
