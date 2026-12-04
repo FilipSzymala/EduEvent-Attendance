@@ -1,14 +1,7 @@
 package pl.io.backend.attendance.adapter.persistence.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
+
 import java.time.Instant;
 import java.util.UUID;
 import pl.io.backend.attendance.domain.AttendanceMethod;
@@ -17,6 +10,7 @@ import pl.io.backend.attendance.domain.AttendanceMethod;
 @Table(name = "confirmation_access")
 public class ConfirmationAccessEntity {
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "day_id", nullable = false)

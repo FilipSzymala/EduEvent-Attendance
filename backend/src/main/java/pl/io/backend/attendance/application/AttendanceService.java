@@ -87,7 +87,7 @@ public class AttendanceService {
             throw error(INVALID_INPUT, "INVALID_WINDOW", "Invalid attendance day or confirmation window");
         Optional<AttendanceDay> existing = store.day(eventId, date);
         existing.ifPresent(d -> store.revokeAccess(d.id()));
-        AttendanceDay day = store.saveDay(new AttendanceDay(existing.map(AttendanceDay::id).orElseGet(UUID::randomUUID), eventId, date,
+        AttendanceDay day = store.saveDay(new AttendanceDay(existing.map(AttendanceDay::id).orElse(null), eventId, date,
                 methods, opensAt, closesAt, event.startsAt(), event.endsAt()));
         return view(day, event);
     }
@@ -152,7 +152,7 @@ public class AttendanceService {
     @Transactional
     public AttendanceEntryDto note(UUID eventId, LocalDate date, UUID userId, String note) {
         if (note != null && note.length() > 2000) throw error(INVALID_INPUT, "INVALID_NOTE", "Note exceeds 2000 characters");
-        return edit(eventId, date, userId, old -> new AttendanceRecord(old.id(), old.dayId(), old.userId(), old.confirmedAt(),
+        return edit(eventId, date, userId, old -> new AttendanceRecord(old.id(), old.dayId(), old   .userId(), old.confirmedAt(),
                 old.method(), old.confirmedBy(), note, old.cancelledAt(), old.cancelledBy()));
     }
 
@@ -219,9 +219,10 @@ public class AttendanceService {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        UUID id = UUID.randomUUID();
         store.revokeAccess(day.id(), method);
-        store.createAccess(new ConfirmationAccess(id, day.id(), method, hash(token), expiresAt, false));
+        UUID id = store.createAccess(
+                new ConfirmationAccess(null, day.id(), method, hash(token), expiresAt, false)
+        );
         return new IssuedConfirmationAccessDto(id, method, token, "/attendance/confirm#token=" + token, expiresAt);
     }
     @Transactional
@@ -347,7 +348,7 @@ public class AttendanceService {
         return store.day(eventId, date).orElseThrow(() -> error(NOT_FOUND, "DAY_NOT_FOUND", "Attendance day not found"));
     }
     private AttendanceRecord empty(AttendanceDay day, UUID userId) {
-        return new AttendanceRecord(UUID.randomUUID(), day.id(), userId, null, null, null, null, null, null);
+        return new AttendanceRecord(null, day.id(), userId, null, null, null, null, null, null);
     }
     private AttendanceDayDto view(AttendanceDay day, Event event) {
         return new AttendanceDayDto(day.id(), day.eventId(), day.date(), day.methods(), day.opensAt(), day.closesAt(), policy.current(day, event));

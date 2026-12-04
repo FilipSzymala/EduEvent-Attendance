@@ -42,13 +42,11 @@ public class AttendanceEntityMapper {
 
     public AttendanceEntity createContextEntity(UUID eventId) {
         AttendanceEntity entity = new AttendanceEntity();
-        entity.setId(UUID.randomUUID());
         entity.setEventId(eventId);
         return entity;
     }
 
     public void updateEntity(AttendanceDay day, AttendanceDayEntity entity) {
-        entity.setId(day.id());
         entity.setEventId(day.eventId());
         entity.setDate(day.date());
         entity.setMethods(day.methods());
@@ -59,7 +57,6 @@ public class AttendanceEntityMapper {
     }
 
     public void updateEntity(AttendanceRecord record, AttendanceRecordEntity entity, AttendanceDayEntity dayEntity) {
-        entity.setId(record.id());
         entity.setDay(dayEntity);
         entity.setUserId(record.userId());
         entity.setConfirmedAt(normalizeTimestamp(record.confirmedAt()));
@@ -72,7 +69,6 @@ public class AttendanceEntityMapper {
 
     public ConfirmationAccessEntity toEntity(ConfirmationAccess access, AttendanceDayEntity dayEntity) {
         ConfirmationAccessEntity entity = new ConfirmationAccessEntity();
-        entity.setId(access.id());
         entity.setDay(dayEntity);
         entity.setMethod(access.method());
         entity.setTokenHash(access.tokenHash());
@@ -83,7 +79,6 @@ public class AttendanceEntityMapper {
 
     public AttendanceTagEntity createTagEntity(UUID eventId, String name) {
         AttendanceTagEntity entity = new AttendanceTagEntity();
-        entity.setId(UUID.randomUUID());
         entity.setEventId(eventId);
         entity.setName(name);
         return entity;

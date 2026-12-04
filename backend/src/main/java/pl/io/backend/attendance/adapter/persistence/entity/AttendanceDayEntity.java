@@ -1,14 +1,7 @@
 package pl.io.backend.attendance.adapter.persistence.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Convert;
-import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.*;
+
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Set;
@@ -20,6 +13,7 @@ import pl.io.backend.attendance.domain.AttendanceMethod;
 @Table(name = "attendance_day", uniqueConstraints = @UniqueConstraint(name = "uq_attendance_day", columnNames = {"event_id", "attendance_date"}))
 public class AttendanceDayEntity {
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
     @Column(name = "event_id", nullable = false)
     private UUID eventId;

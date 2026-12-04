@@ -77,7 +77,7 @@ public class JpaAttendanceAdapter implements AttendancePersistence {
         return days.findClosed(from, to, now).stream().map(mapper::toDomain).toList();
     }
     @Override public AttendanceDay saveDay(AttendanceDay day) {
-        AttendanceDayEntity entity = days.findById(day.id()).orElseGet(AttendanceDayEntity::new);
+        AttendanceDayEntity entity = day.id() == null ? new AttendanceDayEntity() : days.findById(day.id()).orElseThrow();
         mapper.updateEntity(day, entity);
         return mapper.toDomain(days.save(entity));
     }
@@ -88,12 +88,13 @@ public class JpaAttendanceAdapter implements AttendancePersistence {
         return records.findByDay_Id(dayId).stream().map(mapper::toDomain).toList();
     }
     @Override public AttendanceRecord saveRecord(AttendanceRecord record) {
-        AttendanceRecordEntity entity = records.findById(record.id()).orElseGet(AttendanceRecordEntity::new);
+        AttendanceRecordEntity entity = record.id() == null ? new AttendanceRecordEntity() : records.findById(record.id()).orElseThrow();
         mapper.updateEntity(record, entity, days.getReferenceById(record.dayId()));
         return mapper.toDomain(records.save(entity));
     }
-    @Override public void createAccess(ConfirmationAccess access) {
-        accesses.save(mapper.toEntity(access, days.getReferenceById(access.dayId())));
+    @Override public UUID createAccess(ConfirmationAccess access) {
+        var entity = accesses.save(mapper.toEntity(access, days.getReferenceById(access.dayId())));
+        return accesses.save(entity).getId();
     }
     @Override public Optional<UUID> eventIdForAccess(String hash) { return accesses.findEventIdByTokenHash(hash); }
     @Override public Optional<ConfirmationAccess> access(String hash) { return accesses.findByTokenHash(hash).map(mapper::toDomain); }

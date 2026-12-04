@@ -24,7 +24,7 @@ public interface AttendancePersistence {
     Optional<AttendanceRecord> record(UUID dayId, UUID userId);
     List<AttendanceRecord> records(UUID dayId);
     AttendanceRecord saveRecord(AttendanceRecord r);
-    void createAccess(ConfirmationAccess a);
+    UUID createAccess(ConfirmationAccess a);
     Optional<ConfirmationAccess> access(String hash);
     Optional<UUID> eventIdForAccess(String hash);
     void revokeAccess(UUID dayId);

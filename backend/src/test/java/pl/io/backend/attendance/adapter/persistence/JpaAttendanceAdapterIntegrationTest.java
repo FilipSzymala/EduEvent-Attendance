@@ -215,9 +215,8 @@ class JpaAttendanceAdapterIntegrationTest {
     @Test void databaseEnforcesUniquePersonPerDay() {
         configure();
         service.confirmManual(eventId,date,userId);
-        UUID dayId = store.day(eventId,date).orElseThrow().id();
+        UUID dayId = store.day(eventId,date).orElseThrow(null).id();
         AttendanceRecordEntity duplicate = new AttendanceRecordEntity();
-        duplicate.setId(UUID.randomUUID());
         duplicate.setDay(days.getReferenceById(dayId));
         duplicate.setUserId(userId);
         assertThatThrownBy(() -> records.saveAndFlush(duplicate))
