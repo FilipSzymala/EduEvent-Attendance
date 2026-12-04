@@ -41,7 +41,7 @@ public class Reservation {
 
     }
 
-    public Reservation(UUID userID, UUID eventID, ReservationStatus status, Instant createdAt) {
+    public Reservation(UUID userID, UUID eventID, ReservationStatus status) {
         this.userId = Objects.requireNonNull(userID, "userID must not be null");
         this.eventId = Objects.requireNonNull(eventID, "eventID must not be null");
         this.status = Objects.requireNonNull(status, "status must not be null");
