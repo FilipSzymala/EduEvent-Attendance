@@ -1,4 +1,4 @@
-package pl.io.backend.reservation.adapter.out;
+package pl.io.backend.reservation.adapter.external;
 
 import java.util.UUID;
 

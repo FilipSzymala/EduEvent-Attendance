@@ -1,4 +1,4 @@
-package pl.io.backend.reservation.adapter.in;
+package pl.io.backend.reservation.adapter.internal;
 
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Component;

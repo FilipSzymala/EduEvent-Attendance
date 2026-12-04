@@ -2,9 +2,8 @@ package pl.io.backend.reservation.service;
 
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
-import pl.io.backend.reservation.adapter.out.CalendarMockAdapter;
-import pl.io.backend.reservation.adapter.out.CalendarPort;
-import pl.io.backend.reservation.adapter.out.EventPort;
+import pl.io.backend.reservation.adapter.external.CalendarPort;
+import pl.io.backend.reservation.adapter.external.EventPort;
 import pl.io.backend.reservation.domain.Registration;
 import pl.io.backend.reservation.domain.RegistrationStatus;
 import pl.io.backend.reservation.dto.RegistrationResponse;

@@ -1,4 +1,4 @@
-package pl.io.backend.reservation.adapter.in;
+package pl.io.backend.reservation.adapter.internal;
 
 import pl.io.backend.reservation.dto.ParticipantRegistrationDto;
 
