@@ -6,7 +6,7 @@ Moduł odpowiedzialny za tworzenie, przechowywanie i udostępnianie powiadomień
 
 * `pl.io.notifications.api` - publiczne kontrakty integracyjne (`NotificationSender`, `EventProvider`, `Event`, `StubEventProvider`).
 * `pl.io.notifications.model` - encja JPA `Notification` (tabela `notifications`) oraz enum `NotificationType`.
-* `pl.io.notifications.repository` - warstwa dostępu do danych oparta o czyste JPA (`EntityManager`, bez Spring Data).
+* `pl.io.notifications.repository` - warstwa dostępu do danych oparta o JPA (`EntityManager`).
 * `pl.io.notifications.service` - logika biznesowa (`NotificationService`) oraz harmonogram przypomnień (`UpcomingEventScheduler`).
 * `pl.io.notifications.controller` - warstwa REST dla Centrum Powiadomień (`NotificationCenterController`).
 
