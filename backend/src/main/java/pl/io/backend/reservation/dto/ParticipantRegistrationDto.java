@@ -5,11 +5,10 @@ import pl.io.backend.reservation.domain.RegistrationStatus;
 import java.time.Instant;
 import java.util.UUID;
 
-public record ReservationResponse(
-        long id,
+public record ParticipantRegistrationDto(
         UUID userId,
         UUID eventId,
         RegistrationStatus status,
-        Instant createdAt,
-        Integer queuePosition
-) {}
+        Instant createdAt
+) {
+}

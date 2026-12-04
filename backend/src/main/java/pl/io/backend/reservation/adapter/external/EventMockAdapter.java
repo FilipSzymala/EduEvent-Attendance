@@ -1,4 +1,4 @@
-package pl.io.backend.reservation.adapter.out;
+package pl.io.backend.reservation.adapter.external;
 
 import org.springframework.stereotype.Component;
 
@@ -7,12 +7,12 @@ import java.util.UUID;
 @Component
 public class EventMockAdapter implements EventPort {
     @Override
-    public int getSeatsLimit(UUID eventId) {
+    public int getParticipantLimit(UUID eventId) {
         return 50;
     }
 
     @Override
-    public boolean existsAndIsOpen(UUID eventId) {
+    public boolean isRegistrationOpen(UUID eventId) {
         return true;
     }
 }
