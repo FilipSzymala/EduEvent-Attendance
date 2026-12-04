@@ -66,7 +66,7 @@ public class NotificationService implements NotificationSender {
             throw new IllegalArgumentException("Błędne dane wejściowe: nieprawidłowy userId");
         }
         NotificationType parsedType = parseAndValidate(eventId, type, message);
-        return sendNotification(eventId, userId, type, message);
+        return saveNotification(eventId, userId, parsedType, message);
     }
 
     @Transactional(readOnly = true)
