@@ -3,32 +3,32 @@ package pl.io.backend.reservation.service;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 import pl.io.backend.reservation.adapter.out.EventPort;
-import pl.io.backend.reservation.domain.Reservation;
-import pl.io.backend.reservation.domain.ReservationStatus;
+import pl.io.backend.reservation.domain.Registration;
+import pl.io.backend.reservation.domain.RegistrationStatus;
 import pl.io.backend.reservation.dto.ReservationResponse;
 import pl.io.backend.reservation.exception.AlreadyRegisteredException;
 import pl.io.backend.reservation.exception.EventNotFoundException;
-import pl.io.backend.reservation.repository.ReservationRepository;
+import pl.io.backend.reservation.repository.RegistrationRepository;
 
 import java.util.List;
 import java.util.UUID;
 
 @Service
 public class ReservationManager {
-    private final ReservationRepository reservationRepository;
+    private final RegistrationRepository registrationRepository;
     private final EventPort eventPort;
 
-    public ReservationManager(ReservationRepository reservationRepository, EventPort eventPort) {
-        this.reservationRepository = reservationRepository;
+    public ReservationManager(RegistrationRepository registrationRepository, EventPort eventPort) {
+        this.registrationRepository = registrationRepository;
         this.eventPort = eventPort;
     }
 
-    private ReservationResponse mapToResponse(Reservation res) {
+    private ReservationResponse mapToResponse(Registration res) {
         Integer queuePos = null;
-        if(res.getStatus() == ReservationStatus.WAITING) {
-            long precedingCount = reservationRepository.countByEventIdAndStatusAndCreatedAtBefore(
+        if(res.getStatus() == RegistrationStatus.WAITING_LIST) {
+            long precedingCount = registrationRepository.countByEventIdAndStatusAndCreatedAtBefore(
                     res.getEventId(),
-                    ReservationStatus.WAITING,
+                    RegistrationStatus.WAITING_LIST,
                     res.getCreatedAt()
             );
 
@@ -51,28 +51,28 @@ public class ReservationManager {
             throw new EventNotFoundException(eventId);
         }
 
-        reservationRepository.findByEventIdAndUserId(eventId, userId)
+        registrationRepository.findActiveByEventAndUser(eventId, userId)
                 .ifPresent(existing -> {
-                    if (existing.getStatus() != ReservationStatus.CANCELLED) {
+                    if (existing.getStatus() != RegistrationStatus.CANCELLED) {
                         throw new AlreadyRegisteredException(userId, eventId);
                     }
                 });
 
-        long confirmedCount = reservationRepository.countByEventIdAndStatus(eventId, ReservationStatus.CONFIRMED);
+        long confirmedCount = registrationRepository.countByEventIdAndStatus(eventId, RegistrationStatus.MAIN_LIST);
         int seatsLimit = eventPort.getSeatsLimit(eventId);
 
-        ReservationStatus targetStatus = (confirmedCount < seatsLimit) ? ReservationStatus.CONFIRMED : ReservationStatus.WAITING;
+        RegistrationStatus targetStatus = (confirmedCount < seatsLimit) ? RegistrationStatus.MAIN_LIST : RegistrationStatus.WAITING_LIST;
 
-        Reservation reservation = new Reservation(userId, eventId, targetStatus);
-        Reservation saved = reservationRepository.save(reservation);
+        Registration reservation = new Registration(userId, eventId, targetStatus);
+        Registration saved = registrationRepository.save(reservation);
 
         return mapToResponse(saved);
     }
 
     @Transactional
     public List<ReservationResponse> getParticipantReservations(UUID userId) {
-        return reservationRepository.findAllByUserId(userId).stream()
-                .filter(res -> res.getStatus() != ReservationStatus.CANCELLED)
+        return registrationRepository.findAllByUserId(userId).stream()
+                .filter(res -> res.getStatus() != RegistrationStatus.CANCELLED)
                 .map(this::mapToResponse)
                 .toList();
     }
