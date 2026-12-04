@@ -70,17 +70,8 @@ public class NotificationService implements NotificationSender {
     }
 
     @Transactional(readOnly = true)
-    public List<Notification> getNotifications(int userId) {
-        if (userId <= 0) {
-            log.error("Nieprawidłowy identyfikator użytkownika przy pobieraniu historii: userId={}", userId);
-            throw new IllegalArgumentException("Nieprawidłowy identyfikator użytkownika");
-        }
-        return notificationRepository.findByUserIdOrderByCreatedAtDesc(userId);
-    }
-
-    @Transactional(readOnly = true)
     public List<Notification> getNotifications() {
-        return List.of();
+        return notificationRepository.findAllOrderByCreatedAtDesc();
     }
 
     @Transactional
@@ -162,6 +153,6 @@ public class NotificationService implements NotificationSender {
             case EVENT_CANCELLED -> "Odwołanie wydarzenia";
             case UPCOMING_EVENT_REMINDER -> "Przypomnienie o nadchodzącym wydarzeniu";
         };
-        return body+" "+title;
+        return body + " " + title;
     }
 }
