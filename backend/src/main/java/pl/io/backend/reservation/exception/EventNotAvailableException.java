@@ -2,8 +2,8 @@ package pl.io.backend.reservation.exception;
 
 import java.util.UUID;
 
-public class EventNotFoundException extends RuntimeException {
-    public EventNotFoundException(UUID eventId) {
+public class EventNotAvailableException extends RuntimeException {
+    public EventNotAvailableException(UUID eventId) {
         super("Event not found with ID: " + eventId);
     }
 }
