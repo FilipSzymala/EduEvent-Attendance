@@ -13,17 +13,14 @@ public class NotificationCenterController {
     }
 
     public List<Notification> getNotifications() {
-        // TODO: actual implementation
-        return List.of();
+        return notificationService.getNotifications();
     }
 
     public Notification openNotification(int notificationId) {
-        Notification notification = new Notification();
-        // TODO: actual implementation
-        return notification;
+        return notificationService.getNotificationDetails(notificationId);
     }
 
     public void markAsRead(int notificationId) {
-        // TODO: actual implementation
+        notificationService.markAsRead(notificationId);
     }
 }
