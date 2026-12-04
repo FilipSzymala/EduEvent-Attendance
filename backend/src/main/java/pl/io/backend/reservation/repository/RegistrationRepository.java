@@ -21,13 +21,13 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
     // Get all reservations for a "my reservations" page
     List<Registration> findAllByUserId(UUID userId);
 
-    // Calculating confirmed reservations (limit check internal EventRegistrationContext)
+    // Calculating confirmed reservations (limit check in EventRegistrationContext)
     long countByEventIdAndStatus(UUID eventId, RegistrationStatus status);
 
-    // Get first internal line internal waiting list
+    // Get first in line in waiting list
     Optional<Registration> findFirstByEventIdAndStatusOrderByCreatedAtAsc(UUID eventId, RegistrationStatus status);
 
-    // Calculating position internal waiting list queue (how many are waiting internal line internal front of this user)
+    // Calculating position in waiting list queue (how many are waiting in line in front of this user)
     long countByEventIdAndStatusAndCreatedAtBefore(UUID eventId, RegistrationStatus status, Instant createdAt);
 
     // Used for getting the users from the waiting list
