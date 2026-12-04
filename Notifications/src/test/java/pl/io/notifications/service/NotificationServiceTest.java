@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import pl.io.notifications.api.Event;
@@ -15,10 +16,20 @@ import pl.io.notifications.model.Notification;
 import pl.io.notifications.repository.NotificationRepository;
 
 class NotificationServiceTest {
+
+    private EventProvider eventProvider;
+    private NotificationRepository notificationRepository;
+    private NotificationService notificationService;
+
+    @BeforeEach
+    void setUp() {
+        eventProvider = mock(EventProvider.class);
+        notificationRepository = mock(NotificationRepository.class);
+        notificationService = new NotificationService(eventProvider, notificationRepository);
+    }
+
     @Test
     void savesNotificationForProvidedUser() {
-        EventProvider eventProvider = mock(EventProvider.class);
-        NotificationRepository notificationRepository = mock(NotificationRepository.class);
         when(eventProvider.getEvent(7)).thenReturn(new Event(
                 7, 12, "Warsztaty", LocalDateTime.of(2026, 12, 4, 14, 0)));
         when(notificationRepository.save(any(Notification.class)))
