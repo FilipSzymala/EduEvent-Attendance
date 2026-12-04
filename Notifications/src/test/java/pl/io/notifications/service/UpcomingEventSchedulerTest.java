@@ -2,6 +2,7 @@ package pl.io.notifications.service;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
@@ -57,5 +58,16 @@ class UpcomingEventSchedulerTest {
         scheduler.checkAndNotifyUpcomingEvents();
 
         verifyNoMoreInteractions(notificationService);
+    }
+
+    @Test
+    void doesNothingWhenNoEventsAreReturned() {
+        NotificationService notificationService = mock(NotificationService.class);
+        EventProvider eventProvider = mock(EventProvider.class);
+        UpcomingEventScheduler scheduler = new UpcomingEventScheduler(notificationService, eventProvider, Clock.fixed(NOW, ZoneOffset.UTC));
+
+        scheduler.checkAndNotifyUpcomingEvents();
+
+        verifyNoInteractions(notificationService);
     }
 }
