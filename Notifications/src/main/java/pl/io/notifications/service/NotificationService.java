@@ -143,8 +143,9 @@ public class NotificationService implements NotificationSender {
     }
 
     private String buildTitle(NotificationType type, int eventId) {
-        String title = eventProvider.getEvent(eventId).name();
-        String body = switch (type) {
+        Event event = eventProvider.getEvent(eventId);
+        String eventName = (event != null && event.name() != null) ? ": " + event.name() : "";
+        String prefix = switch (type) {
             case REGISTRATION_CONFIRMED -> "Potwierdzenie zapisu na wydarzenie";
             case DATE_TIME_CHANGED -> "Zmiana daty lub godziny wydarzenia";
             case LOCATION_CHANGED -> "Zmiana lokalizacji wydarzenia";
@@ -153,6 +154,6 @@ public class NotificationService implements NotificationSender {
             case EVENT_CANCELLED -> "Odwołanie wydarzenia";
             case UPCOMING_EVENT_REMINDER -> "Przypomnienie o nadchodzącym wydarzeniu";
         };
-        return body + " " + title;
+        return prefix + eventName;
     }
 }
