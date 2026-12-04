@@ -26,11 +26,9 @@ public class NotificationRepository {
         return Optional.ofNullable(entityManager.find(Notification.class, id));
     }
 
-    public List<Notification> findByUserIdOrderByCreatedAtDesc(int userId) {
+    public List<Notification> findAllOrderByCreatedAtDesc() {
         return entityManager
-                .createQuery("SELECT n FROM Notification n WHERE n.userId = :userId ORDER BY n.createdAt DESC",
-                        Notification.class)
-                .setParameter("userId", userId)
+                .createQuery("SELECT n FROM Notification n ORDER BY n.createdAt DESC", Notification.class)
                 .getResultList();
     }
 }
