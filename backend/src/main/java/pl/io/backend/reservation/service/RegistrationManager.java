@@ -1,9 +1,12 @@
 package pl.io.backend.reservation.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.io.backend.reservation.adapter.external.CalendarPort;
 import pl.io.backend.reservation.adapter.external.EventPort;
+import pl.io.backend.reservation.adapter.external.NotificationPort;
 import pl.io.backend.reservation.domain.Registration;
 import pl.io.backend.reservation.domain.RegistrationStatus;
 import pl.io.backend.reservation.dto.RegistrationResponse;
@@ -21,12 +24,16 @@ public class RegistrationManager {
     private final WaitingListManager waitingListManager;
     private final EventPort eventPort;
     private final CalendarPort calendarPort;
+    private final NotificationPort notificationPort;
 
-    public RegistrationManager(RegistrationRepository registrationRepository, WaitingListManager waitingListManager, EventPort eventPort, CalendarPort calendarPort) {
+    private final Logger log = LoggerFactory.getLogger(RegistrationManager.class);
+
+    public RegistrationManager(RegistrationRepository registrationRepository, WaitingListManager waitingListManager, EventPort eventPort, CalendarPort calendarPort, NotificationPort notificationPort) {
         this.registrationRepository = registrationRepository;
         this.waitingListManager = waitingListManager;
         this.eventPort = eventPort;
         this.calendarPort = calendarPort;
+        this.notificationPort = notificationPort;
     }
 
     private RegistrationResponse mapToResponse(Registration reg) {
@@ -68,7 +75,15 @@ public class RegistrationManager {
             saved = waitingListManager.addToWaitingList(userId, eventId);
         }
 
-        return mapToResponse(saved);
+        var response = mapToResponse(saved);
+
+        if (saved.getStatus() == RegistrationStatus.MAIN_LIST){
+            sendNotificationSafely(() -> notificationPort.sendMainListConfirmation(userId, eventId), "main list confirmation");
+        } else {
+            sendNotificationSafely(() -> notificationPort.sendWaitingListConfirmation(userId, eventId, response.queuePosition()), "waiting list confirmation");
+        }
+
+        return response;
     }
 
     @Transactional
@@ -92,7 +107,7 @@ public class RegistrationManager {
 
             waitingListManager.popNextInQueue(eventId).ifPresent( promoted -> {
                 calendarPort.addScheduleEntry(promoted.getUserId(), eventId);
-                // TODO: notify via NotificationPort
+                sendNotificationSafely(()-> notificationPort.sendPromotionNotification(userId, eventId), "waiting list promotion");
             });
         }
 
@@ -108,5 +123,13 @@ public class RegistrationManager {
     public int getAvailableSlotsCount(UUID eventId) {
         int limit = eventPort.getParticipantLimit(eventId);
         return Math.max(0, limit - getMainListCount(eventId));
+    }
+
+    private void sendNotificationSafely(Runnable action, String context){
+        try {
+            action.run();
+        } catch (Exception ex) {
+            log.warn("Failed to send notification ({}), continuing without rollback", context);
+        }
     }
 }
