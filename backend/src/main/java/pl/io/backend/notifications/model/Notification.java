@@ -1,6 +1,7 @@
-package pl.io.notifications.model;
+package pl.io.backend.notifications.model;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -15,10 +16,10 @@ import jakarta.persistence.Table;
 @Table(name = "notifications")
 public class Notification {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
-    private int eventId;
-    private int userId;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
+    private UUID eventId;
+    private UUID userId;
     @Enumerated(EnumType.STRING)
     private NotificationType type;
     private String title;
@@ -33,27 +34,27 @@ public class Notification {
         }
     }
 
-    public int getId() {
+    public UUID getId() {
         return id;
     }
 
-    public void setId(int id) {
+    public void setId(UUID id) {
         this.id = id;
     }
 
-    public int getEventId() {
+    public UUID getEventId() {
         return eventId;
     }
 
-    public void setEventId(int eventId) {
+    public void setEventId(UUID eventId) {
         this.eventId = eventId;
     }
 
-    public int getUserId() {
+    public UUID getUserId() {
         return userId;
     }
 
-    public void setUserId(int userId) {
+    public void setUserId(UUID userId) {
         this.userId = userId;
     }
 

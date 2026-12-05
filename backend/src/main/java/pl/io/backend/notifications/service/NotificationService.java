@@ -1,19 +1,20 @@
-package pl.io.notifications.service;
+package pl.io.backend.notifications.service;
 
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.UUID;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import pl.io.notifications.api.Event;
-import pl.io.notifications.api.EventProvider;
-import pl.io.notifications.api.NotificationSender;
-import pl.io.notifications.model.Notification;
-import pl.io.notifications.model.NotificationType;
-import pl.io.notifications.repository.NotificationRepository;
+import pl.io.backend.event.integration.provided.EventInfo;
+import pl.io.backend.event.integration.provided.EventProvider;
+import pl.io.backend.notifications.integration.NotificationSender;
+import pl.io.backend.notifications.model.Notification;
+import pl.io.backend.notifications.model.NotificationType;
+import pl.io.backend.notifications.repository.NotificationRepository;
 
 @Service
 public class NotificationService implements NotificationSender {
@@ -29,21 +30,21 @@ public class NotificationService implements NotificationSender {
 
     @Override
     @Transactional
-    public Notification sendNotification(int eventId, String type, String message) {
+    public Notification sendNotification(UUID eventId, String type, String message) {
         return createNotification(eventId, type, message);
     }
 
     @Override
     @Transactional
-    public Notification sendNotification(int eventId, int userId, String type, String message) {
+    public Notification sendNotification(UUID eventId, UUID userId, String type, String message) {
         return createNotification(eventId, userId, type, message);
     }
 
     @Transactional
-    public Notification createNotification(int eventId, String type, String message) {
+    public Notification createNotification(UUID eventId, String type, String message) {
         NotificationType parsedType = parseAndValidate(eventId, type, message);
 
-        Event event;
+        EventInfo event;
         try {
             event = eventProvider.getEvent(eventId);
         } catch (Exception e) {
@@ -51,17 +52,17 @@ public class NotificationService implements NotificationSender {
             throw new IllegalStateException("Błąd operacji: nie udało się pobrać danych wydarzenia", e);
         }
 
-        if (event == null || event.userId() <= 0) {
+        if (event == null || event.ownerId() == null) {
             log.error("Nie znaleziono wydarzenia lub odbiorcy dla eventId={}", eventId);
             throw new IllegalArgumentException("Błędne dane wejściowe: brak powiązanego wydarzenia lub odbiorcy");
         }
 
-        return saveNotification(eventId, event.userId(), parsedType, message);
+        return saveNotification(eventId, event.ownerId(), parsedType, message);
     }
 
     @Transactional
-    public Notification createNotification(int eventId, int userId, String type, String message) {
-        if (userId <= 0) {
+    public Notification createNotification(UUID eventId, UUID userId, String type, String message) {
+        if (userId == null) {
             log.error("Nieprawidłowy identyfikator użytkownika: userId={}", userId);
             throw new IllegalArgumentException("Błędne dane wejściowe: nieprawidłowy userId");
         }
@@ -75,10 +76,10 @@ public class NotificationService implements NotificationSender {
     }
 
     @Transactional
-    public Notification getNotificationDetails(int notificationId) {
+    public Notification getNotificationDetails(UUID notificationId) {
         Notification notification = notificationRepository.findById(notificationId)
                 .orElseThrow(() -> {
-                    log.error("Nie znaleziono powiadomienia o ID: {}", notificationId);
+                    log.error("Nie znaleziono powiadomienia o ID={}", notificationId);
                     return new NoSuchElementException("Nie znaleziono powiadomienia o podanym ID");
                 });
 
@@ -91,7 +92,7 @@ public class NotificationService implements NotificationSender {
     }
 
     @Transactional
-    public void markAsRead(int notificationId) {
+    public void markAsRead(UUID notificationId) {
         Notification notification = notificationRepository.findById(notificationId)
                 .orElseThrow(() -> {
                     log.error("Nie znaleziono powiadomienia do oznaczenia jako przeczytane: ID={}", notificationId);
@@ -104,7 +105,7 @@ public class NotificationService implements NotificationSender {
         }
     }
 
-    private Notification saveNotification(int eventId, int userId, NotificationType type, String message) {
+    private Notification saveNotification(UUID eventId, UUID userId, NotificationType type, String message) {
         Notification notification = new Notification();
         notification.setEventId(eventId);
         notification.setUserId(userId);
@@ -120,8 +121,8 @@ public class NotificationService implements NotificationSender {
         }
     }
 
-    private NotificationType parseAndValidate(int eventId, String type, String message) {
-        if (eventId <= 0) {
+    private NotificationType parseAndValidate(UUID eventId, String type, String message) {
+        if (eventId == null) {
             log.error("Nieprawidłowy identyfikator wydarzenia: eventId={}", eventId);
             throw new IllegalArgumentException("Błędne dane wejściowe: nieprawidłowy eventId");
         }
@@ -142,8 +143,8 @@ public class NotificationService implements NotificationSender {
         }
     }
 
-    private String buildTitle(NotificationType type, int eventId) {
-        Event event = eventProvider.getEvent(eventId);
+    private String buildTitle(NotificationType type, UUID eventId) {
+        EventInfo event = eventProvider.getEvent(eventId);
         String eventName = (event != null && event.name() != null) ? ": " + event.name() : "";
         String prefix = switch (type) {
             case REGISTRATION_CONFIRMED -> "Potwierdzenie zapisu na wydarzenie";
@@ -156,4 +157,5 @@ public class NotificationService implements NotificationSender {
         };
         return prefix + eventName;
     }
+
 }

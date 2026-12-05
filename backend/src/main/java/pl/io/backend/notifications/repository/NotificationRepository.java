@@ -1,13 +1,14 @@
-package pl.io.notifications.repository;
+package pl.io.backend.notifications.repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.stereotype.Repository;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import pl.io.notifications.model.Notification;
+import pl.io.backend.notifications.model.Notification;
 
 @Repository
 public class NotificationRepository {
@@ -15,20 +16,24 @@ public class NotificationRepository {
     private EntityManager entityManager;
 
     public Notification save(Notification notification) {
-        if (notification.getId() == 0) {
+        if (notification.getId() == null) {
             entityManager.persist(notification);
             return notification;
         }
         return entityManager.merge(notification);
     }
 
-    public Optional<Notification> findById(int id) {
-        return Optional.ofNullable(entityManager.find(Notification.class, id));
-    }
-
     public List<Notification> findAllOrderByCreatedAtDesc() {
         return entityManager
                 .createQuery("SELECT n FROM Notification n ORDER BY n.createdAt DESC", Notification.class)
                 .getResultList();
+    }
+
+    public Optional<Notification> findById(UUID id) {
+        return entityManager
+                .createQuery("SELECT n FROM Notification n WHERE n.id = :id", Notification.class)
+                .setParameter("id", id)
+                .getResultStream()
+                .findFirst();
     }
 }

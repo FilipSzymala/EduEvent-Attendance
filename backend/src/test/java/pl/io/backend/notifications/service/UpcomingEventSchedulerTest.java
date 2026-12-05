@@ -1,5 +1,6 @@
-package pl.io.notifications.service;
+package pl.io.backend.notifications.service;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -8,37 +9,38 @@ import static org.mockito.Mockito.when;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import pl.io.notifications.api.Event;
-import pl.io.notifications.api.EventProvider;
-import pl.io.notifications.model.NotificationType;
+import pl.io.backend.event.domain.enums.EventStatus;
+import pl.io.backend.event.integration.provided.EventFilter;
+import pl.io.backend.event.integration.provided.EventInfo;
+import pl.io.backend.event.integration.provided.EventProvider;
+import pl.io.backend.notifications.model.NotificationType;
 
 class UpcomingEventSchedulerTest {
     private static final Instant NOW = Instant.parse("2026-12-04T14:00:00Z");
+    private static final UUID EVENT_ID = UUID.fromString("00000000-0000-0000-0000-000000000007");
+    private static final UUID OWNER_ID = UUID.fromString("00000000-0000-0000-0000-000000000012");
 
     @Test
     void sendsReminderForEventWithinTenMinuteWindow() {
         NotificationService notificationService = mock(NotificationService.class);
         EventProvider eventProvider = mock(EventProvider.class);
-        Event upcomingEvent = new Event(
-                7,
-                12,
-                "Warsztaty",
-                LocalDateTime.ofInstant(NOW, ZoneOffset.UTC).plusMinutes(10).plusSeconds(30));
-        when(eventProvider.getEvents()).thenReturn(List.of(upcomingEvent));
+        EventInfo upcomingEvent = event(EVENT_ID, OWNER_ID, "Warsztaty", NOW.plusSeconds(630));
+        when(eventProvider.getEvents(any(EventFilter.class))).thenReturn(List.of(upcomingEvent));
         UpcomingEventScheduler scheduler = new UpcomingEventScheduler(
                 notificationService, eventProvider, Clock.fixed(NOW, ZoneOffset.UTC));
 
         scheduler.checkAndNotifyUpcomingEvents();
 
         verify(notificationService).sendNotification(
-                7,
-                12,
+                EVENT_ID,
+                null,
                 NotificationType.UPCOMING_EVENT_REMINDER.name(),
                 "Wydarzenie Warsztaty rozpocznie się za 10 minut.");
         verifyNoMoreInteractions(notificationService);
@@ -48,10 +50,9 @@ class UpcomingEventSchedulerTest {
     void doesNotSendReminderOutsideTenMinuteWindow() {
         NotificationService notificationService = mock(NotificationService.class);
         EventProvider eventProvider = mock(EventProvider.class);
-        LocalDateTime now = LocalDateTime.ofInstant(NOW, ZoneOffset.UTC);
-        when(eventProvider.getEvents()).thenReturn(List.of(
-                new Event(1, 2, "Za wcześnie", now.plusMinutes(9).plusSeconds(59)),
-                new Event(3, 4, "Za późno", now.plusMinutes(11))));
+        when(eventProvider.getEvents(any(EventFilter.class))).thenReturn(List.of(
+                event(EVENT_ID, OWNER_ID, "Za wcześnie", NOW.plusSeconds(599)),
+                event(UUID.randomUUID(), UUID.randomUUID(), "Za późno", NOW.plusSeconds(660))));
         UpcomingEventScheduler scheduler = new UpcomingEventScheduler(
                 notificationService, eventProvider, Clock.fixed(NOW, ZoneOffset.UTC));
 
@@ -69,5 +70,10 @@ class UpcomingEventSchedulerTest {
         scheduler.checkAndNotifyUpcomingEvents();
 
         verifyNoInteractions(notificationService);
+    }
+
+    private static EventInfo event(UUID eventId, UUID ownerId, String name, Instant startDate) {
+        return new EventInfo(eventId, name, null, null, 0, startDate, startDate.plusSeconds(3600), ownerId,
+                EventStatus.PUBLISHED, null, null, null, Set.of(), List.of(), List.of());
     }
 }

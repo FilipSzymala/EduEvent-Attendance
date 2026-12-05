@@ -1,17 +1,19 @@
-package pl.io.notifications.service;
+package pl.io.backend.notifications.service;
 
 import java.time.Clock;
 import java.time.Duration;
-import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import pl.io.notifications.api.Event;
-import pl.io.notifications.api.EventProvider;
-import pl.io.notifications.model.NotificationType;
+import pl.io.backend.event.domain.enums.EventStatus;
+import pl.io.backend.event.integration.provided.EventFilter;
+import pl.io.backend.event.integration.provided.EventInfo;
+import pl.io.backend.event.integration.provided.EventProvider;
+import pl.io.backend.notifications.model.NotificationType;
 
 @Component
 public class UpcomingEventScheduler {
@@ -35,20 +37,22 @@ public class UpcomingEventScheduler {
 
     @Scheduled(fixedRate = 60_000)
     public void checkAndNotifyUpcomingEvents() {
-        LocalDateTime now = LocalDateTime.now(clock);
-        List<Event> events = eventProvider.getEvents();
+        var now = clock.instant();
+        List<EventInfo> events = eventProvider.getEvents(new EventFilter(
+                null, now, null, null, null, null,
+                Set.of(EventStatus.PUBLISHED, EventStatus.REGISTRATION_OPEN, EventStatus.REGISTRATION_CLOSED)));
 
-        for (Event event : events) {
-            if (event == null || event.dateTime() == null || event.id() <= 0 || event.userId() <= 0) {
+        for (EventInfo event : events) {
+            if (event == null || event.startDate() == null || event.id() == null) {
                 continue;
             }
 
-            Duration timeToEvent = Duration.between(now, event.dateTime());
+            Duration timeToEvent = Duration.between(now, event.startDate());
             if (timeToEvent.compareTo(REMINDER_WINDOW_START) >= 0
                     && timeToEvent.compareTo(REMINDER_WINDOW_END) < 0) {
                 notificationService.sendNotification(
                         event.id(),
-                        event.userId(),
+                        null,
                         NotificationType.UPCOMING_EVENT_REMINDER.name(),
                         "Wydarzenie " + event.name() + " rozpocznie się za 10 minut.");
             }

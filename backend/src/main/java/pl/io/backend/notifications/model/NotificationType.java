@@ -1,4 +1,4 @@
-package pl.io.notifications.model;
+package pl.io.backend.notifications.model;
 
 public enum NotificationType {
     REGISTRATION_CONFIRMED,
