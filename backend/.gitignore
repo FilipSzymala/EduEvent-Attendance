@@ -35,9 +35,5 @@ build/
 mvnw
 mvnw.cmd
 
-.idea
-
-
-
 ### macOS ###
 .DS_Store
