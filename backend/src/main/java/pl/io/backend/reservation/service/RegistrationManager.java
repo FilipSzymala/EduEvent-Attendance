@@ -1,15 +1,17 @@
 package pl.io.backend.reservation.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.io.backend.reservation.adapter.external.CalendarPort;
 import pl.io.backend.reservation.adapter.external.EventPort;
+import pl.io.backend.reservation.adapter.external.NotificationPort;
 import pl.io.backend.reservation.domain.Registration;
 import pl.io.backend.reservation.domain.RegistrationStatus;
 import pl.io.backend.reservation.dto.RegistrationResponse;
 import pl.io.backend.reservation.exception.AlreadyRegisteredException;
 import pl.io.backend.reservation.exception.EventNotAvailableException;
-import pl.io.backend.reservation.exception.RegistrationNotActive;
 import pl.io.backend.reservation.exception.RegistrationNotFoundException;
 import pl.io.backend.reservation.repository.RegistrationRepository;
 
@@ -22,12 +24,16 @@ public class RegistrationManager {
     private final WaitingListManager waitingListManager;
     private final EventPort eventPort;
     private final CalendarPort calendarPort;
+    private final NotificationPort notificationPort;
 
-    public RegistrationManager(RegistrationRepository registrationRepository, WaitingListManager waitingListManager, EventPort eventPort, CalendarPort calendarPort) {
+    private final Logger log = LoggerFactory.getLogger(RegistrationManager.class);
+
+    public RegistrationManager(RegistrationRepository registrationRepository, WaitingListManager waitingListManager, EventPort eventPort, CalendarPort calendarPort, NotificationPort notificationPort) {
         this.registrationRepository = registrationRepository;
         this.waitingListManager = waitingListManager;
         this.eventPort = eventPort;
         this.calendarPort = calendarPort;
+        this.notificationPort = notificationPort;
     }
 
     private RegistrationResponse mapToResponse(Registration reg) {
@@ -59,11 +65,8 @@ public class RegistrationManager {
                     }
                 });
 
-        long confirmedCount = registrationRepository.countByEventIdAndStatus(eventId, RegistrationStatus.MAIN_LIST);
-        int seatsLimit = eventPort.getParticipantLimit(eventId);
-
         Registration saved;
-        if (confirmedCount < seatsLimit) {
+        if (getAvailableSlotsCount(eventId) > 0) {
 //            MAIN_LIST
             saved = registrationRepository.save(new Registration(userId, eventId, RegistrationStatus.MAIN_LIST));
             calendarPort.addScheduleEntry(userId, eventId);
@@ -72,7 +75,15 @@ public class RegistrationManager {
             saved = waitingListManager.addToWaitingList(userId, eventId);
         }
 
-        return mapToResponse(saved);
+        var response = mapToResponse(saved);
+
+        if (saved.getStatus() == RegistrationStatus.MAIN_LIST){
+            sendNotificationSafely(() -> notificationPort.sendMainListConfirmation(userId, eventId), "main list confirmation");
+        } else {
+            sendNotificationSafely(() -> notificationPort.sendWaitingListConfirmation(userId, eventId, response.queuePosition()), "waiting list confirmation");
+        }
+
+        return response;
     }
 
     @Transactional
@@ -96,10 +107,29 @@ public class RegistrationManager {
 
             waitingListManager.popNextInQueue(eventId).ifPresent( promoted -> {
                 calendarPort.addScheduleEntry(promoted.getUserId(), eventId);
-                // TODO: notify via NotificationPort
+                sendNotificationSafely(()-> notificationPort.sendPromotionNotification(promoted.getUserId(), eventId), "waiting list promotion");
             });
         }
 
         return true;
+    }
+
+    @Transactional(readOnly = true)
+    public int getMainListCount(UUID eventId) {
+        return (int) registrationRepository.countByEventIdAndStatus(eventId, RegistrationStatus.MAIN_LIST);
+    }
+
+    @Transactional(readOnly = true)
+    public int getAvailableSlotsCount(UUID eventId) {
+        int limit = eventPort.getParticipantLimit(eventId);
+        return Math.max(0, limit - getMainListCount(eventId));
+    }
+
+    private void sendNotificationSafely(Runnable action, String context){
+        try {
+            action.run();
+        } catch (Exception ex) {
+            log.warn("Failed to send notification ({}), continuing without rollback", context, ex);
+        }
     }
 }

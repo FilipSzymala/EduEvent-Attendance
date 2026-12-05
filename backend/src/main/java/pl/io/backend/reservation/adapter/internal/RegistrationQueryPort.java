@@ -1,5 +1,6 @@
 package pl.io.backend.reservation.adapter.internal;
 
+import pl.io.backend.reservation.dto.EventOccupancyStats;
 import pl.io.backend.reservation.dto.ParticipantRegistrationDto;
 
 import java.util.List;
@@ -11,4 +12,6 @@ public interface RegistrationQueryPort {
     boolean isUserOnMainList(UUID eventId, UUID userId);
 
     List<ParticipantRegistrationDto> getUserActiveRegistrations(UUID userId);
+
+    EventOccupancyStats getOccupancyStats(UUID eventId);
 }
