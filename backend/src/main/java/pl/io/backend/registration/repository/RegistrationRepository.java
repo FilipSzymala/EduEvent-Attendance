@@ -13,7 +13,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface RegistrationRepository extends JpaRepository<Registration, Long> {
+public interface RegistrationRepository extends JpaRepository<Registration, UUID> {
     // Used for registration duplication checking
     @Query("SELECT r FROM Registration AS r WHERE r.eventId = :eventId AND r.userId = :userId AND r.status <> RegistrationStatus.CANCELLED")
     Optional<Registration> findActiveByEventAndUser(@Param("eventId") UUID eventId, @Param("userId") UUID userId);
@@ -43,7 +43,7 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
             @Param("eventId") UUID eventId,
             @Param("status") RegistrationStatus status,
             @Param("createdAt") Instant createdAt,
-            @Param("id") Long id
+            @Param("id") UUID id
     );
 
     // Used for getting the users from the waiting list

@@ -47,7 +47,7 @@ class RegistrationManagerPromotionTest {
     @InjectMocks
     private RegistrationManager registrationManager;
 
-    private Registration createRegistration(Long id, UUID userId, UUID eventId, RegistrationStatus status, Instant createdAt) {
+    private Registration createRegistration(UUID id, UUID userId, UUID eventId, RegistrationStatus status, Instant createdAt) {
         Registration registration = new Registration(userId, eventId, status);
         ReflectionTestUtils.setField(registration, "id", id);
         ReflectionTestUtils.setField(registration, "createdAt", createdAt);
@@ -61,8 +61,8 @@ class RegistrationManagerPromotionTest {
         UUID cancellingUserId = UUID.randomUUID();
         UUID promotedUserId = UUID.randomUUID();
 
-        Registration cancellingReg = createRegistration(1L, cancellingUserId, eventId, RegistrationStatus.MAIN_LIST, Instant.parse("2026-12-05T09:00:00Z"));
-        Registration promotedReg = createRegistration(2L, promotedUserId, eventId, RegistrationStatus.MAIN_LIST, Instant.parse("2026-12-05T09:05:00Z"));
+        Registration cancellingReg = createRegistration(UUID.randomUUID(), cancellingUserId, eventId, RegistrationStatus.MAIN_LIST, Instant.parse("2026-12-05T09:00:00Z"));
+        Registration promotedReg = createRegistration(UUID.randomUUID(), promotedUserId, eventId, RegistrationStatus.MAIN_LIST, Instant.parse("2026-12-05T09:05:00Z"));
 
         when(registrationRepository.findActiveByEventAndUser(eventId, cancellingUserId))
                 .thenReturn(Optional.of(cancellingReg));
@@ -86,7 +86,7 @@ class RegistrationManagerPromotionTest {
     void shouldCancelMainListRegistrationWhenQueueIsEmpty() {
         UUID eventId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        Registration cancellingReg = createRegistration(1L, userId, eventId, RegistrationStatus.MAIN_LIST, Instant.now());
+        Registration cancellingReg = createRegistration(UUID.randomUUID(), userId, eventId, RegistrationStatus.MAIN_LIST, Instant.now());
 
         when(registrationRepository.findActiveByEventAndUser(eventId, userId))
                 .thenReturn(Optional.of(cancellingReg));
@@ -110,7 +110,7 @@ class RegistrationManagerPromotionTest {
     void shouldCancelWaitingListRegistrationWithoutPromotion() {
         UUID eventId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        Registration waitingReg = createRegistration(3L, userId, eventId, RegistrationStatus.WAITING_LIST, Instant.now());
+        Registration waitingReg = createRegistration(UUID.randomUUID(), userId, eventId, RegistrationStatus.WAITING_LIST, Instant.now());
 
         when(registrationRepository.findActiveByEventAndUser(eventId, userId))
                 .thenReturn(Optional.of(waitingReg));
@@ -146,8 +146,8 @@ class RegistrationManagerPromotionTest {
         UUID cancellingUserId = UUID.randomUUID();
         UUID promotedUserId = UUID.randomUUID();
 
-        Registration cancellingReg = createRegistration(1L, cancellingUserId, eventId, RegistrationStatus.MAIN_LIST, Instant.now());
-        Registration promotedReg = createRegistration(2L, promotedUserId, eventId, RegistrationStatus.MAIN_LIST, Instant.now());
+        Registration cancellingReg = createRegistration(UUID.randomUUID(), cancellingUserId, eventId, RegistrationStatus.MAIN_LIST, Instant.now());
+        Registration promotedReg = createRegistration(UUID.randomUUID(), promotedUserId, eventId, RegistrationStatus.MAIN_LIST, Instant.now());
 
         when(registrationRepository.findActiveByEventAndUser(eventId, cancellingUserId))
                 .thenReturn(Optional.of(cancellingReg));
@@ -168,7 +168,7 @@ class RegistrationManagerPromotionTest {
     void shouldPlaceParticipantOnWaitingListWhenEventIsFull() {
         UUID eventId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
-        Registration waitingReg = createRegistration(5L, userId, eventId, RegistrationStatus.WAITING_LIST, Instant.now());
+        Registration waitingReg = createRegistration(UUID.randomUUID(), userId, eventId, RegistrationStatus.WAITING_LIST, Instant.now());
 
         when(eventPort.isRegistrationOpen(eventId)).thenReturn(true);
         when(registrationRepository.findActiveByEventAndUser(eventId, userId)).thenReturn(Optional.empty());
@@ -193,8 +193,8 @@ class RegistrationManagerPromotionTest {
         UUID firstPromotedUser = UUID.randomUUID();
         UUID secondPromotedUser = UUID.randomUUID();
 
-        Registration firstPromoted = createRegistration(10L, firstPromotedUser, eventId, RegistrationStatus.MAIN_LIST, Instant.parse("2026-12-05T08:00:00Z"));
-        Registration secondPromoted = createRegistration(11L, secondPromotedUser, eventId, RegistrationStatus.MAIN_LIST, Instant.parse("2026-12-05T08:01:00Z"));
+        Registration firstPromoted = createRegistration(UUID.randomUUID(), firstPromotedUser, eventId, RegistrationStatus.MAIN_LIST, Instant.parse("2026-12-05T08:00:00Z"));
+        Registration secondPromoted = createRegistration(UUID.randomUUID(), secondPromotedUser, eventId, RegistrationStatus.MAIN_LIST, Instant.parse("2026-12-05T08:01:00Z"));
 
         when(registrationRepository.countByEventIdAndStatus(eventId, RegistrationStatus.MAIN_LIST)).thenReturn(2L);
         when(waitingListManager.popNextInQueue(eventId))
