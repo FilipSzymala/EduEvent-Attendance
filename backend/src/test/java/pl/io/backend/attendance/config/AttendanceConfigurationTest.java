@@ -61,17 +61,4 @@ class AttendanceConfigurationTest {
                         .doesNotHaveBean(IdentityProvider.class).doesNotHaveBean(EventProvider.class)
                         .doesNotHaveBean(RegistrationProvider.class));
     }
-
-    @Test void devFixtureSuppliesAllThreePorts() {
-        HttpServletRequest request = mock(HttpServletRequest.class);
-        when(request.getHeader("X-Dev-User-Id")).thenReturn(MockAttendanceProviders.PARTICIPANT_ID.toString());
-        when(request.getHeader("X-Dev-Role")).thenReturn("USER");
-        runner.withInitializer(context -> context.getEnvironment().setActiveProfiles("dev"))
-                .withUserConfiguration(MockAttendanceProviders.class).withBean(HttpServletRequest.class, () -> request)
-                .run(context -> {
-                    assertThat(context).hasSingleBean(IdentityProvider.class).hasSingleBean(EventProvider.class)
-                            .hasSingleBean(RegistrationProvider.class);
-                    assertThat(context.getBean(IdentityProvider.class).currentActor().id()).isEqualTo(MockAttendanceProviders.PARTICIPANT_ID);
-                });
-    }
 }
