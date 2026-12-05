@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import pl.io.backend.calendar.dto.CalendarTileDto;
 import pl.io.backend.calendar.dto.responses.ConflictResponseDto;
 import pl.io.backend.calendar.dto.requests.TimeSlotRequestDto;
+import pl.io.backend.calendar.exceptions.CalendarAccessDeniedException;
 import pl.io.backend.calendar.exceptions.InvalidTimeRangeException;
 import pl.io.backend.calendar.integration.EventModuleAdapter;
 import pl.io.backend.calendar.integration.RegistrationCountProvider;
@@ -11,6 +12,7 @@ import pl.io.backend.calendar.mappers.EventMappers;
 import pl.io.backend.event.domain.enums.EventStatus;
 import pl.io.backend.event.integration.provided.EventFilter;
 import pl.io.backend.event.integration.provided.EventInfo;
+import pl.io.backend.users.api.AuthorizationProvider;
 
 import java.time.Instant;
 import java.util.EnumSet;
@@ -31,16 +33,25 @@ public class ConflictValidatorService {
 
     private final EventModuleAdapter eventModuleAdapter;
     private final RegistrationCountProvider registrationCountProvider;
+    private final AuthorizationProvider authorizationProvider;
 
     public ConflictValidatorService(
             EventModuleAdapter eventModuleAdapter,
-            RegistrationCountProvider registrationCountProvider
+            RegistrationCountProvider registrationCountProvider,
+            AuthorizationProvider authorizationProvider
     ) {
         this.eventModuleAdapter = eventModuleAdapter;
         this.registrationCountProvider = registrationCountProvider;
+        this.authorizationProvider = authorizationProvider;
     }
 
     public ConflictResponseDto checkAvailability(TimeSlotRequestDto request) {
+        if (!authorizationProvider.hasRole("ORGANIZER")) {
+            throw new CalendarAccessDeniedException(
+                    "Tylko organizator może sprawdzać dostępność terminów i lokalizacji"
+            );
+        }
+
         if (!request.startDate().isBefore(request.endDate())) {
             throw new InvalidTimeRangeException("Data rozpoczęcia musi być wcześniejsza niż data zakończenia");
         }

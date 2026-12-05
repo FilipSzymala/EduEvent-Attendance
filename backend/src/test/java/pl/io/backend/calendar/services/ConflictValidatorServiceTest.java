@@ -8,12 +8,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import pl.io.backend.calendar.dto.requests.TimeSlotRequestDto;
 import pl.io.backend.calendar.dto.responses.ConflictResponseDto;
+import pl.io.backend.calendar.exceptions.CalendarAccessDeniedException;
 import pl.io.backend.calendar.exceptions.InvalidTimeRangeException;
 import pl.io.backend.calendar.integration.EventModuleAdapter;
 import pl.io.backend.calendar.integration.RegistrationCountProvider;
 import pl.io.backend.event.domain.enums.EventStatus;
 import pl.io.backend.event.integration.provided.EventFilter;
 import pl.io.backend.event.integration.provided.EventInfo;
+import pl.io.backend.users.api.AuthorizationProvider;
 
 import java.time.Instant;
 import java.time.ZonedDateTime;
@@ -24,6 +26,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -33,12 +36,18 @@ class ConflictValidatorServiceTest {
     @Mock
     private EventModuleAdapter eventModuleAdapter;
 
+    @Mock
+    private AuthorizationProvider authorizationProvider;
+
     private ConflictValidatorService conflictValidatorService;
 
     @BeforeEach
     void setUp() {
         RegistrationCountProvider registrationCountProvider = eventId -> 0;
-        conflictValidatorService = new ConflictValidatorService(eventModuleAdapter, registrationCountProvider);
+        conflictValidatorService = new ConflictValidatorService(eventModuleAdapter, registrationCountProvider, authorizationProvider);
+        lenient().when(
+                authorizationProvider.hasRole("ORGANIZER")
+        ).thenReturn(true);
     }
 
     @Test
@@ -153,6 +162,22 @@ class ConflictValidatorServiceTest {
         assertThatThrownBy(
                 () -> conflictValidatorService.checkAvailability(request)
         ).isInstanceOf(InvalidTimeRangeException.class);
+    }
+
+    @Test
+    void checkAvailabilityThrowsAccessDeniedWhenUserIsNotOrganizer() {
+        when(authorizationProvider.hasRole("ORGANIZER")).thenReturn(false);
+
+        TimeSlotRequestDto request = new TimeSlotRequestDto(
+                UUID.randomUUID(),
+                ZonedDateTime.parse("2026-06-15T10:00:00+02:00"),
+                ZonedDateTime.parse("2026-06-15T12:00:00+02:00"),
+                null
+        );
+
+        assertThatThrownBy(
+                () -> conflictValidatorService.checkAvailability(request)
+        ).isInstanceOf(CalendarAccessDeniedException.class);
     }
 
     private EventInfo sampleEvent(UUID placeId, Instant start, Instant end) {

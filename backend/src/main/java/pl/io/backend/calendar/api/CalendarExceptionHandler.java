@@ -8,6 +8,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import pl.io.backend.calendar.exceptions.CalendarAccessDeniedException;
 import pl.io.backend.calendar.exceptions.CalendarEventNotFoundException;
 import pl.io.backend.calendar.exceptions.InvalidTimeRangeException;
 
@@ -25,6 +26,11 @@ public class CalendarExceptionHandler {
     @ExceptionHandler(InvalidTimeRangeException.class)
     public ProblemDetail handleInvalidTimeRange(InvalidTimeRangeException e) {
         return createProblemDetail(HttpStatus.BAD_REQUEST, "Niepoprawny przedział czasowy", e.getMessage());
+    }
+
+    @ExceptionHandler(CalendarAccessDeniedException.class)
+    public ProblemDetail handleAccessDenied(CalendarAccessDeniedException e) {
+        return createProblemDetail(HttpStatus.FORBIDDEN, "Brak dostępu", e.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

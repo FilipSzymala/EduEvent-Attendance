@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import pl.io.backend.event.domain.Event;
@@ -13,6 +14,7 @@ import pl.io.backend.event.domain.Place;
 import pl.io.backend.event.domain.enums.EventStatus;
 import pl.io.backend.event.repository.EventRepository;
 import pl.io.backend.event.repository.PlaceRepository;
+import pl.io.backend.users.services.AuthorizationService;
 
 import java.time.Instant;
 import java.util.Set;
@@ -20,6 +22,7 @@ import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -43,6 +46,9 @@ class CalendarIntegrationTest {
     @Autowired
     private PlaceRepository placeRepository;
 
+    @MockitoBean
+    private AuthorizationService authorizationService;
+
     private Place aulaF10;
     private Place salaB20;
     private Event publishedEvent;
@@ -51,6 +57,8 @@ class CalendarIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        when(authorizationService.hasRole("ORGANIZER")).thenReturn(true);
+
         aulaF10 = placeRepository.save(new Place("Aula F10", "Duża aula", "ul. Wólczańska 215"));
         salaB20 = placeRepository.save(new Place("Sala B20", "Laboratorium", "ul. Piotrkowska 10"));
 
@@ -97,9 +105,9 @@ class CalendarIntegrationTest {
     @Test
     void getCalendarEventsReturnsPublishedEventsInPolandTimeAndSkipsDrafts() throws Exception {
         mockMvc.perform(
-                get("/api/calendar/events")
-                        .param("start", "2026-06-15T00:00:00+02:00")
-                        .param("end", "2026-06-15T13:00:00+02:00")
+                        get("/api/calendar/events")
+                                .param("start", "2026-06-15T00:00:00+02:00")
+                                .param("end", "2026-06-15T13:00:00+02:00")
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
@@ -114,12 +122,12 @@ class CalendarIntegrationTest {
     @Test
     void getCalendarEventsFiltersByTextPlaceAndCategory() throws Exception {
         mockMvc.perform(
-                get("/api/calendar/events")
-                        .param("start", "2026-06-15T00:00:00+02:00")
-                        .param("end", "2026-06-16T00:00:00+02:00")
-                        .param("text", "Spring")
-                        .param("placeId", aulaF10.getId().toString())
-                        .param("categoryId", CATEGORY_IT.toString())
+                        get("/api/calendar/events")
+                                .param("start", "2026-06-15T00:00:00+02:00")
+                                .param("end", "2026-06-16T00:00:00+02:00")
+                                .param("text", "Spring")
+                                .param("placeId", aulaF10.getId().toString())
+                                .param("categoryId", CATEGORY_IT.toString())
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
@@ -129,9 +137,9 @@ class CalendarIntegrationTest {
     @Test
     void getCalendarEventsReturns400WhenStartIsNotBeforeEnd() throws Exception {
         mockMvc.perform(
-                get("/api/calendar/events")
-                        .param("start", "2026-06-15T12:00:00+02:00")
-                        .param("end", "2026-06-15T10:00:00+02:00")
+                        get("/api/calendar/events")
+                                .param("start", "2026-06-15T12:00:00+02:00")
+                                .param("end", "2026-06-15T10:00:00+02:00")
                 )
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.title").value("Niepoprawny przedział czasowy"));
@@ -140,7 +148,7 @@ class CalendarIntegrationTest {
     @Test
     void getEventPreviewReturnsDetailsWithModule2Link() throws Exception {
         mockMvc.perform(
-                get("/api/calendar/events/{id}/preview", publishedEvent.getId())
+                        get("/api/calendar/events/{id}/preview", publishedEvent.getId())
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.eventId").value(publishedEvent.getId().toString()))
@@ -156,7 +164,7 @@ class CalendarIntegrationTest {
     @Test
     void getEventPreviewReturns404ForDraftAndNonExistentEvent() throws Exception {
         mockMvc.perform(
-                get("/api/calendar/events/{id}/preview", draftEvent.getId())
+                        get("/api/calendar/events/{id}/preview", draftEvent.getId())
                 )
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.title").value("Nie znaleziono"));
@@ -176,9 +184,9 @@ class CalendarIntegrationTest {
                 """.formatted(aulaF10.getId());
 
         mockMvc.perform(
-                post("/api/calendar/event-availability")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body)
+                        post("/api/calendar/event-availability")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body)
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hasConflict").value(true))
@@ -198,9 +206,9 @@ class CalendarIntegrationTest {
                 """.formatted(aulaF10.getId());
 
         mockMvc.perform(
-                post("/api/calendar/event-availability")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body)
+                        post("/api/calendar/event-availability")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body)
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hasConflict").value(false))
@@ -219,9 +227,9 @@ class CalendarIntegrationTest {
                 """.formatted(salaB20.getId());
 
         mockMvc.perform(
-                post("/api/calendar/event-availability")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(otherPlaceBody)
+                        post("/api/calendar/event-availability")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(otherPlaceBody)
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hasConflict").value(false));
@@ -236,9 +244,9 @@ class CalendarIntegrationTest {
                 """.formatted(aulaF10.getId());
 
         mockMvc.perform(
-                post("/api/calendar/event-availability")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(cancelledSlotBody)
+                        post("/api/calendar/event-availability")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(cancelledSlotBody)
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hasConflict").value(false));
@@ -256,9 +264,9 @@ class CalendarIntegrationTest {
                 """.formatted(aulaF10.getId(), publishedEvent.getId());
 
         mockMvc.perform(
-                post("/api/calendar/event-availability")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(body)
+                        post("/api/calendar/event-availability")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body)
                 )
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.hasConflict").value(false))
@@ -268,13 +276,34 @@ class CalendarIntegrationTest {
     @Test
     void checkAvailabilityReturns400WhenRequiredFieldsAreMissing() throws Exception {
         mockMvc.perform(
-                post("/api/calendar/event-availability")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}")
+                        post("/api/calendar/event-availability")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{}")
                 )
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.placeId").exists())
                 .andExpect(jsonPath("$.errors.startDate").exists())
                 .andExpect(jsonPath("$.errors.endDate").exists());
+    }
+
+    @Test
+    void checkAvailabilityReturns403WhenUserIsNotOrganizer() throws Exception {
+        when(authorizationService.hasRole("ORGANIZER")).thenReturn(false);
+
+        String body = """
+                {
+                  "placeId": "%s",
+                  "startDate": "2026-06-15T10:00:00+02:00",
+                  "endDate": "2026-06-15T12:00:00+02:00"
+                }
+                """.formatted(aulaF10.getId());
+
+        mockMvc.perform(
+                        post("/api/calendar/event-availability")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(body)
+                )
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Brak dostępu"));
     }
 }
