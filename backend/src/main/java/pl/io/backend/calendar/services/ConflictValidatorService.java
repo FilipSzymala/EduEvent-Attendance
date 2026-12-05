@@ -1,0 +1,72 @@
+package pl.io.backend.calendar.services;
+
+import org.springframework.stereotype.Service;
+import pl.io.backend.calendar.dto.CalendarTileDto;
+import pl.io.backend.calendar.dto.responses.ConflictResponseDto;
+import pl.io.backend.calendar.dto.requests.TimeSlotRequestDto;
+import pl.io.backend.calendar.exceptions.InvalidTimeRangeException;
+import pl.io.backend.calendar.integration.EventModuleAdapter;
+import pl.io.backend.calendar.mappers.EventMappers;
+import pl.io.backend.event.domain.enums.EventStatus;
+import pl.io.backend.event.integration.provided.EventFilter;
+import pl.io.backend.event.integration.provided.EventInfo;
+
+import java.time.Instant;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
+@Service
+public class ConflictValidatorService {
+
+    private static final Set<EventStatus> BLOCKING_STATUSES = EnumSet.of(
+            EventStatus.PUBLISHED,
+            EventStatus.REGISTRATION_OPEN,
+            EventStatus.REGISTRATION_CLOSED,
+            EventStatus.IN_PROGRESS,
+            EventStatus.ENDED
+    );
+
+    private final EventModuleAdapter eventModuleAdapter;
+
+    public ConflictValidatorService(
+            EventModuleAdapter eventModuleAdapter,
+            CalendarService calendarService
+    ) {
+        this.eventModuleAdapter = eventModuleAdapter;
+    }
+
+    public ConflictResponseDto checkAvailability(TimeSlotRequestDto request) {
+        if (!request.startDate().isBefore(request.endDate())) {
+            throw new InvalidTimeRangeException("Data rozpoczęcia musi być wcześniejsza niż data zakończenia");
+        }
+
+        final Instant reqStart = request.startDate().toInstant();
+        final Instant reqEnd = request.endDate().toInstant();
+        final EventFilter filter = new EventFilter(
+                null,
+                reqStart,
+                reqEnd,
+                null,
+                null,
+                request.placeId(),
+                BLOCKING_STATUSES
+        );
+
+        List<CalendarTileDto> conflicts = eventModuleAdapter.getEvents(filter)
+                .stream()
+                .filter(
+                        event -> !Objects.equals(event.id(), request.excludeEventId())
+                )
+                .filter(event -> overlaps(reqStart, reqEnd, event))
+                .map(eventInfo -> EventMappers.toCalendarTile(eventInfo, 0))
+                .toList();
+
+        return new ConflictResponseDto(!conflicts.isEmpty(), conflicts);
+    }
+
+    private boolean overlaps(Instant reqStart, Instant reqEnd, EventInfo existing) {
+        return reqStart.isBefore(existing.endDate()) && reqEnd.isAfter(existing.startDate());
+    }
+}
