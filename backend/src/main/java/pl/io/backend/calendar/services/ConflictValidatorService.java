@@ -6,6 +6,7 @@ import pl.io.backend.calendar.dto.responses.ConflictResponseDto;
 import pl.io.backend.calendar.dto.requests.TimeSlotRequestDto;
 import pl.io.backend.calendar.exceptions.InvalidTimeRangeException;
 import pl.io.backend.calendar.integration.EventModuleAdapter;
+import pl.io.backend.calendar.integration.RegistrationCountProvider;
 import pl.io.backend.calendar.mappers.EventMappers;
 import pl.io.backend.event.domain.enums.EventStatus;
 import pl.io.backend.event.integration.provided.EventFilter;
@@ -29,12 +30,14 @@ public class ConflictValidatorService {
     );
 
     private final EventModuleAdapter eventModuleAdapter;
+    private final RegistrationCountProvider registrationCountProvider;
 
     public ConflictValidatorService(
             EventModuleAdapter eventModuleAdapter,
-            CalendarService calendarService
+            RegistrationCountProvider registrationCountProvider
     ) {
         this.eventModuleAdapter = eventModuleAdapter;
+        this.registrationCountProvider = registrationCountProvider;
     }
 
     public ConflictResponseDto checkAvailability(TimeSlotRequestDto request) {
@@ -60,7 +63,10 @@ public class ConflictValidatorService {
                         event -> !Objects.equals(event.id(), request.excludeEventId())
                 )
                 .filter(event -> overlaps(reqStart, reqEnd, event))
-                .map(eventInfo -> EventMappers.toCalendarTile(eventInfo, 0))
+                .map(eventInfo -> EventMappers.toCalendarTile(
+                        eventInfo,
+                        registrationCountProvider.calculateAvailableSeats(eventInfo)
+                ))
                 .toList();
 
         return new ConflictResponseDto(!conflicts.isEmpty(), conflicts);
