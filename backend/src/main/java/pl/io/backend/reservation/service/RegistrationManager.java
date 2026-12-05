@@ -107,7 +107,7 @@ public class RegistrationManager {
 
             waitingListManager.popNextInQueue(eventId).ifPresent( promoted -> {
                 calendarPort.addScheduleEntry(promoted.getUserId(), eventId);
-                sendNotificationSafely(()-> notificationPort.sendPromotionNotification(userId, eventId), "waiting list promotion");
+                sendNotificationSafely(()-> notificationPort.sendPromotionNotification(promoted.getUserId(), eventId), "waiting list promotion");
             });
         }
 
@@ -129,7 +129,7 @@ public class RegistrationManager {
         try {
             action.run();
         } catch (Exception ex) {
-            log.warn("Failed to send notification ({}), continuing without rollback", context);
+            log.warn("Failed to send notification ({}), continuing without rollback", context, ex);
         }
     }
 }

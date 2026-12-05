@@ -2,9 +2,11 @@ package pl.io.backend.reservation.adapter.external;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
+@Component
 public class NotificationMockAdapter implements NotificationPort {
     private static final Logger log = LoggerFactory.getLogger(NotificationMockAdapter.class);
     @Override
