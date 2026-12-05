@@ -1,11 +1,15 @@
 package pl.io.backend.reservation.adapter.internal;
 
-import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+import pl.io.backend.reservation.adapter.external.EventPort;
 import pl.io.backend.reservation.domain.Registration;
 import pl.io.backend.reservation.domain.RegistrationStatus;
+import pl.io.backend.reservation.dto.EventOccupancyStats;
 import pl.io.backend.reservation.dto.ParticipantRegistrationDto;
 import pl.io.backend.reservation.repository.RegistrationRepository;
+import pl.io.backend.reservation.service.RegistrationManager;
+import pl.io.backend.reservation.service.WaitingListManager;
 
 import java.util.List;
 import java.util.UUID;
@@ -13,9 +17,15 @@ import java.util.UUID;
 @Component
 public class RegistrationQueryAdapter implements RegistrationQueryPort {
     private final RegistrationRepository registrationRepository;
+    private final WaitingListManager waitingListManager;
+    private final RegistrationManager registrationManager;
+    private final EventPort eventPort;
 
-    public RegistrationQueryAdapter(RegistrationRepository registrationRepository) {
+    public RegistrationQueryAdapter(RegistrationRepository registrationRepository, WaitingListManager waitingListManager, RegistrationManager registrationManager, EventPort eventPort) {
         this.registrationRepository = registrationRepository;
+        this.waitingListManager = waitingListManager;
+        this.registrationManager = registrationManager;
+        this.eventPort = eventPort;
     }
 
     @Override
@@ -47,5 +57,16 @@ public class RegistrationQueryAdapter implements RegistrationQueryPort {
                         reg.getCreatedAt()
                 ))
                 .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public EventOccupancyStats getOccupancyStats(UUID eventId) {
+        int limit = eventPort.getParticipantLimit(eventId);
+        int mainListCount = registrationManager.getMainListCount(eventId);
+        int availableSlots = registrationManager.getAvailableSlotsCount(eventId);
+        int waitingListLength = waitingListManager.getQueueLength(eventId);
+
+        return new EventOccupancyStats(eventId, limit, mainListCount, availableSlots, waitingListLength);
     }
 }

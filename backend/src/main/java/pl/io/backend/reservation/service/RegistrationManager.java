@@ -9,7 +9,6 @@ import pl.io.backend.reservation.domain.RegistrationStatus;
 import pl.io.backend.reservation.dto.RegistrationResponse;
 import pl.io.backend.reservation.exception.AlreadyRegisteredException;
 import pl.io.backend.reservation.exception.EventNotAvailableException;
-import pl.io.backend.reservation.exception.RegistrationNotActive;
 import pl.io.backend.reservation.exception.RegistrationNotFoundException;
 import pl.io.backend.reservation.repository.RegistrationRepository;
 
@@ -59,11 +58,8 @@ public class RegistrationManager {
                     }
                 });
 
-        long confirmedCount = registrationRepository.countByEventIdAndStatus(eventId, RegistrationStatus.MAIN_LIST);
-        int seatsLimit = eventPort.getParticipantLimit(eventId);
-
         Registration saved;
-        if (confirmedCount < seatsLimit) {
+        if (getAvailableSlotsCount(eventId) > 0) {
 //            MAIN_LIST
             saved = registrationRepository.save(new Registration(userId, eventId, RegistrationStatus.MAIN_LIST));
             calendarPort.addScheduleEntry(userId, eventId);
@@ -101,5 +97,16 @@ public class RegistrationManager {
         }
 
         return true;
+    }
+
+    @Transactional(readOnly = true)
+    public int getMainListCount(UUID eventId) {
+        return (int) registrationRepository.countByEventIdAndStatus(eventId, RegistrationStatus.MAIN_LIST);
+    }
+
+    @Transactional(readOnly = true)
+    public int getAvailableSlotsCount(UUID eventId) {
+        int limit = eventPort.getParticipantLimit(eventId);
+        return Math.max(0, limit - getMainListCount(eventId));
     }
 }
