@@ -16,8 +16,8 @@ import java.util.UUID;
 )
 public class Registration {
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @GeneratedValue(strategy = GenerationType.UUID)
+    private UUID id;
 
     @Column(name = "user_id", nullable = false)
     private UUID userId;
@@ -61,7 +61,7 @@ public class Registration {
         this.status = RegistrationStatus.CANCELLED;
     }
 
-    public Long getId() {
+    public UUID getId() {
         return id;
     }
 

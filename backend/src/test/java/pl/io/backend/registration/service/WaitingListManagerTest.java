@@ -33,7 +33,7 @@ class WaitingListManagerTest {
     @InjectMocks
     private WaitingListManager waitingListManager;
 
-    private Registration createRegistration(Long id, UUID userId, UUID eventId, RegistrationStatus status, Instant createdAt) {
+    private Registration createRegistration(UUID id, UUID userId, UUID eventId, RegistrationStatus status, Instant createdAt) {
         Registration registration = new Registration(userId, eventId, status);
         ReflectionTestUtils.setField(registration, "id", id);
         ReflectionTestUtils.setField(registration, "createdAt", createdAt);
@@ -81,19 +81,24 @@ class WaitingListManagerTest {
         Instant earlier = Instant.parse("2026-12-05T10:00:00.000Z");
         Instant later = Instant.parse("2026-12-05T10:00:05.000Z");
 
-        Registration first = createRegistration(1L, UUID.randomUUID(), eventId, RegistrationStatus.WAITING_LIST, earlier);
-        Registration second = createRegistration(2L, UUID.randomUUID(), eventId, RegistrationStatus.WAITING_LIST, later);
-        Registration thirdSameTimeAsSecond = createRegistration(3L, UUID.randomUUID(), eventId, RegistrationStatus.WAITING_LIST, later);
+        UUID firstId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        UUID secondId = UUID.fromString("00000000-0000-0000-0000-000000000002");
+        UUID thirdId = UUID.fromString("00000000-0000-0000-0000-000000000003");
+
+        Registration first = createRegistration(firstId, UUID.randomUUID(), eventId, RegistrationStatus.WAITING_LIST, earlier);
+        Registration second = createRegistration(secondId, UUID.randomUUID(), eventId, RegistrationStatus.WAITING_LIST, later);
+        Registration thirdSameTimeAsSecond = createRegistration(thirdId, UUID.randomUUID(), eventId, RegistrationStatus.WAITING_LIST, later);
 
         List<Registration> queueInMemory = List.of(thirdSameTimeAsSecond, first, second);
 
-        when(registrationRepository.countPrecedingInQueue(eq(eventId), eq(RegistrationStatus.WAITING_LIST), any(Instant.class), any(Long.class)))
+        when(registrationRepository.countPrecedingInQueue(eq(eventId), eq(RegistrationStatus.WAITING_LIST), any(Instant.class), any(UUID.class)))
                 .thenAnswer(invocation -> {
                     Instant targetTime = invocation.getArgument(2);
-                    Long targetId = invocation.getArgument(3);
+                    UUID targetId = invocation.getArgument(3);
                     return queueInMemory.stream()
                             .filter(r -> r.getCreatedAt().isBefore(targetTime)
-                                    || (r.getCreatedAt().equals(targetTime) && r.getId() < targetId))
+                                    || (r.getCreatedAt().equals(targetTime)
+                                    && r.getId().toString().compareTo(targetId.toString()) < 0))
                             .count();
                 });
 
@@ -106,8 +111,8 @@ class WaitingListManagerTest {
     @DisplayName("Should throw InvalidRegistrationStatusException when checking queue position for non-waiting registration")
     void shouldThrowWhenCheckingPositionForNonWaitingRegistration() {
         UUID eventId = UUID.randomUUID();
-        Registration mainListReg = createRegistration(10L, UUID.randomUUID(), eventId, RegistrationStatus.MAIN_LIST, Instant.now());
-        Registration cancelledReg = createRegistration(11L, UUID.randomUUID(), eventId, RegistrationStatus.CANCELLED, Instant.now());
+        Registration mainListReg = createRegistration(UUID.randomUUID(), UUID.randomUUID(), eventId, RegistrationStatus.MAIN_LIST, Instant.now());
+        Registration cancelledReg = createRegistration(UUID.randomUUID(), UUID.randomUUID(), eventId, RegistrationStatus.CANCELLED, Instant.now());
 
         assertThatThrownBy(() -> waitingListManager.getQueuePosition(mainListReg))
                 .isInstanceOf(InvalidRegistrationStatusException.class);
@@ -122,7 +127,7 @@ class WaitingListManagerTest {
     void shouldPopAndPromoteOldestWaitingRegistration() {
         UUID eventId = UUID.randomUUID();
         Registration oldest = createRegistration(
-                1L,
+                UUID.randomUUID(),
                 UUID.randomUUID(),
                 eventId,
                 RegistrationStatus.WAITING_LIST,

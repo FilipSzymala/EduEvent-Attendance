@@ -51,7 +51,7 @@ class ParticipantRegistrationControllerTest {
     @Test
     void shouldReturn201CreatedWhenRegistrationSucceeds() throws Exception {
         RegistrationResponse response = new RegistrationResponse(
-                1L, userId, eventId, RegistrationStatus.MAIN_LIST, Instant.now(), null
+                UUID.randomUUID(), userId, eventId, RegistrationStatus.MAIN_LIST, Instant.now(), null
         );
         when(registrationManager.registerParticipant(userId, eventId)).thenReturn(response);
 
@@ -96,7 +96,7 @@ class ParticipantRegistrationControllerTest {
     @Test
     void shouldReturn200OkWithUserRegistrations() throws Exception {
         RegistrationResponse response = new RegistrationResponse(
-                1L, userId, eventId, RegistrationStatus.WAITING_LIST, Instant.now(), 2
+                UUID.randomUUID(), userId, eventId, RegistrationStatus.WAITING_LIST, Instant.now(), 2
         );
         when(registrationManager.getParticipantRegistrations(userId)).thenReturn(List.of(response));
 
