@@ -7,6 +7,7 @@ import pl.io.backend.reservation.domain.RegistrationStatus;
 import pl.io.backend.reservation.exception.InvalidRegistrationStatusException;
 import pl.io.backend.reservation.repository.RegistrationRepository;
 
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -37,5 +38,13 @@ public class WaitingListManager {
 
         long precedingCount = repo.countPrecedingInQueue(registration.getEventId(), RegistrationStatus.WAITING_LIST, registration.getCreatedAt(), registration.getId());
         return (int) precedingCount + 1;
+    }
+
+    @Transactional
+    public Optional<Registration> popNextInQueue(UUID eventId){
+        return repo.findFirstByEventIdAndStatusOrderByCreatedAtAscIdAsc(eventId, RegistrationStatus.WAITING_LIST).map(next -> {
+            next.promoteToMainList();
+            return repo.save(next);
+        });
     }
 }

@@ -1,7 +1,7 @@
 package pl.io.backend.reservation.service;
 
-import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import pl.io.backend.reservation.adapter.external.CalendarPort;
 import pl.io.backend.reservation.adapter.external.EventPort;
 import pl.io.backend.reservation.domain.Registration;
@@ -9,6 +9,8 @@ import pl.io.backend.reservation.domain.RegistrationStatus;
 import pl.io.backend.reservation.dto.RegistrationResponse;
 import pl.io.backend.reservation.exception.AlreadyRegisteredException;
 import pl.io.backend.reservation.exception.EventNotAvailableException;
+import pl.io.backend.reservation.exception.RegistrationNotActive;
+import pl.io.backend.reservation.exception.RegistrationNotFoundException;
 import pl.io.backend.reservation.repository.RegistrationRepository;
 
 import java.util.List;
@@ -17,33 +19,29 @@ import java.util.UUID;
 @Service
 public class RegistrationManager {
     private final RegistrationRepository registrationRepository;
+    private final WaitingListManager waitingListManager;
     private final EventPort eventPort;
     private final CalendarPort calendarPort;
 
-    public RegistrationManager(RegistrationRepository registrationRepository, EventPort eventPort, CalendarPort calendarPort) {
+    public RegistrationManager(RegistrationRepository registrationRepository, WaitingListManager waitingListManager, EventPort eventPort, CalendarPort calendarPort) {
         this.registrationRepository = registrationRepository;
+        this.waitingListManager = waitingListManager;
         this.eventPort = eventPort;
         this.calendarPort = calendarPort;
     }
 
-    private RegistrationResponse mapToResponse(Registration res) {
+    private RegistrationResponse mapToResponse(Registration reg) {
         Integer queuePos = null;
-        if(res.getStatus() == RegistrationStatus.WAITING_LIST) {
-            long precedingCount = registrationRepository.countByEventIdAndStatusAndCreatedAtBefore(
-                    res.getEventId(),
-                    RegistrationStatus.WAITING_LIST,
-                    res.getCreatedAt()
-            );
-
-            queuePos = (int) (precedingCount + 1);
+        if (reg.getStatus() == RegistrationStatus.WAITING_LIST) {
+            queuePos = waitingListManager.getQueuePosition(reg);
         }
 
         return new RegistrationResponse(
-                res.getId(),
-                res.getUserId(),
-                res.getEventId(),
-                res.getStatus(),
-                res.getCreatedAt(),
+                reg.getId(),
+                reg.getUserId(),
+                reg.getEventId(),
+                reg.getStatus(),
+                reg.getCreatedAt(),
                 queuePos
         );
     }
@@ -64,13 +62,14 @@ public class RegistrationManager {
         long confirmedCount = registrationRepository.countByEventIdAndStatus(eventId, RegistrationStatus.MAIN_LIST);
         int seatsLimit = eventPort.getParticipantLimit(eventId);
 
-        RegistrationStatus targetStatus = (confirmedCount < seatsLimit) ? RegistrationStatus.MAIN_LIST : RegistrationStatus.WAITING_LIST;
-
-        Registration reservation = new Registration(userId, eventId, targetStatus);
-        Registration saved = registrationRepository.save(reservation);
-
-        if (saved.getStatus() == RegistrationStatus.MAIN_LIST) {
+        Registration saved;
+        if (confirmedCount < seatsLimit) {
+//            MAIN_LIST
+            saved = registrationRepository.save(new Registration(userId, eventId, RegistrationStatus.MAIN_LIST));
             calendarPort.addScheduleEntry(userId, eventId);
+        } else {
+//            WAITING_LIST
+            saved = waitingListManager.addToWaitingList(userId, eventId);
         }
 
         return mapToResponse(saved);
@@ -82,5 +81,25 @@ public class RegistrationManager {
                 .filter(res -> res.getStatus() != RegistrationStatus.CANCELLED)
                 .map(this::mapToResponse)
                 .toList();
+    }
+
+    @Transactional
+    public boolean cancelRegistration(UUID userId, UUID eventId) {
+        var registration = registrationRepository.findActiveByEventAndUser(eventId, userId).orElseThrow(() -> new RegistrationNotFoundException("No active registration found for user %s and event %s".formatted(userId, eventId)));
+        var prevStatus = registration.getStatus();
+
+        registration.cancel();
+        registrationRepository.save(registration);
+
+        if (prevStatus == RegistrationStatus.MAIN_LIST) {
+            calendarPort.removeScheduleEntry(userId, eventId);
+
+            waitingListManager.popNextInQueue(eventId).ifPresent( promoted -> {
+                calendarPort.addScheduleEntry(promoted.getUserId(), eventId);
+                // TODO: notify via NotificationPort
+            });
+        }
+
+        return true;
     }
 }

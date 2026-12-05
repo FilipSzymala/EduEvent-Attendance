@@ -26,6 +26,8 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
 
     // Get first in line in waiting list
     Optional<Registration> findFirstByEventIdAndStatusOrderByCreatedAtAsc(UUID eventId, RegistrationStatus status);
+    // Tie-breaker version
+    Optional<Registration> findFirstByEventIdAndStatusOrderByCreatedAtAscIdAsc(UUID eventId, RegistrationStatus status);
 
     // Calculating position in waiting list queue (how many are waiting in line in front of this user)
     long countByEventIdAndStatusAndCreatedAtBefore(UUID eventId, RegistrationStatus status, Instant createdAt);
