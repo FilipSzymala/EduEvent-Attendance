@@ -1,6 +1,7 @@
 package pl.io.backend.reservation.domain;
 
 import jakarta.persistence.*;
+import pl.io.backend.reservation.exception.InvalidRegistrationStatusException;
 
 import java.time.Instant;
 import java.util.Objects;
@@ -39,14 +40,24 @@ public class Registration {
         this.userId = Objects.requireNonNull(userID, "userID must not be null");
         this.eventId = Objects.requireNonNull(eventID, "eventID must not be null");
         this.status = Objects.requireNonNull(status, "status must not be null");
-        this.createdAt = (createdAt != null) ? createdAt : Instant.now();
+        this.createdAt = Instant.now();
     }
 
     public void promoteToMainList() {
+        if (this.status != RegistrationStatus.WAITING_LIST) {
+            throw new InvalidRegistrationStatusException(
+                    "Cannot promote registration #%s from status %s to MAIN_LIST".formatted(this.id, this.status)
+            );
+        }
         this.status = RegistrationStatus.MAIN_LIST;
     }
 
     public void cancel() {
+        if (this.status == RegistrationStatus.CANCELLED) {
+            throw new InvalidRegistrationStatusException(
+                    "Registration #%s is already cancelled".formatted(this.id)
+            );
+        }
         this.status = RegistrationStatus.CANCELLED;
     }
 

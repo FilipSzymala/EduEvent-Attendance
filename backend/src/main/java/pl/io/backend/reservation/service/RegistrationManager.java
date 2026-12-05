@@ -12,6 +12,7 @@ import pl.io.backend.reservation.domain.RegistrationStatus;
 import pl.io.backend.reservation.dto.RegistrationResponse;
 import pl.io.backend.reservation.exception.AlreadyRegisteredException;
 import pl.io.backend.reservation.exception.EventNotAvailableException;
+import pl.io.backend.reservation.exception.InvalidParticipantLimitException;
 import pl.io.backend.reservation.exception.RegistrationNotFoundException;
 import pl.io.backend.reservation.repository.RegistrationRepository;
 
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
+@Transactional(readOnly = true)
 public class RegistrationManager {
     private final RegistrationRepository registrationRepository;
     private final WaitingListManager waitingListManager;
@@ -77,7 +79,7 @@ public class RegistrationManager {
 
         var response = mapToResponse(saved);
 
-        if (saved.getStatus() == RegistrationStatus.MAIN_LIST){
+        if (saved.getStatus() == RegistrationStatus.MAIN_LIST) {
             sendNotificationSafely(() -> notificationPort.sendMainListConfirmation(userId, eventId), "main list confirmation");
         } else {
             sendNotificationSafely(() -> notificationPort.sendWaitingListConfirmation(userId, eventId, response.queuePosition()), "waiting list confirmation");
@@ -86,7 +88,6 @@ public class RegistrationManager {
         return response;
     }
 
-    @Transactional
     public List<RegistrationResponse> getParticipantRegistrations(UUID userId) {
         return registrationRepository.findAllByUserId(userId).stream()
                 .filter(res -> res.getStatus() != RegistrationStatus.CANCELLED)
@@ -105,27 +106,62 @@ public class RegistrationManager {
         if (prevStatus == RegistrationStatus.MAIN_LIST) {
             calendarPort.removeScheduleEntry(userId, eventId);
 
-            waitingListManager.popNextInQueue(eventId).ifPresent( promoted -> {
+            waitingListManager.popNextInQueue(eventId).ifPresent(promoted -> {
                 calendarPort.addScheduleEntry(promoted.getUserId(), eventId);
-                sendNotificationSafely(()-> notificationPort.sendPromotionNotification(promoted.getUserId(), eventId), "waiting list promotion");
+                sendNotificationSafely(() -> notificationPort.sendPromotionNotification(promoted.getUserId(), eventId), "waiting list promotion");
             });
         }
 
         return true;
     }
 
-    @Transactional(readOnly = true)
     public int getMainListCount(UUID eventId) {
         return (int) registrationRepository.countByEventIdAndStatus(eventId, RegistrationStatus.MAIN_LIST);
     }
 
-    @Transactional(readOnly = true)
     public int getAvailableSlotsCount(UUID eventId) {
         int limit = eventPort.getParticipantLimit(eventId);
         return Math.max(0, limit - getMainListCount(eventId));
     }
 
-    private void sendNotificationSafely(Runnable action, String context){
+
+    public List<RegistrationResponse> getMainList(UUID eventId) {
+        return this.registrationRepository.findByEventIdAndStatusOrderByCreatedAtAscIdAsc(eventId, RegistrationStatus.MAIN_LIST).stream().map(this::mapToResponse).toList();
+    }
+
+    public List<RegistrationResponse> getWaitingList(UUID eventId) {
+        return this.registrationRepository.findWaitingByEventOrderByCreatedAtAsc(eventId).stream().map(this::mapToResponse).toList();
+    }
+
+    @Transactional
+    public int onParticipantLimitIncreased(UUID eventId, int newLimit) {
+        if (newLimit < 0) {
+            throw new InvalidParticipantLimitException(newLimit);
+        }
+
+        int currentMainListCount = getMainListCount(eventId);
+        int slotsToFill = Math.max(0, newLimit - currentMainListCount);
+        int promotedCount = 0;
+
+        for (int i = 0; i < slotsToFill; i++) {
+            var nextOpt = waitingListManager.popNextInQueue(eventId);
+            if (nextOpt.isEmpty()) {
+                break;
+            }
+
+            Registration promoted = nextOpt.get();
+            calendarPort.addScheduleEntry(promoted.getUserId(), eventId);
+            sendNotificationSafely(
+                    () -> notificationPort.sendPromotionNotification(promoted.getUserId(), eventId),
+                    "limit increase promotion"
+            );
+            promotedCount++;
+        }
+
+        return promotedCount;
+    }
+
+    private void sendNotificationSafely(Runnable action, String context) {
         try {
             action.run();
         } catch (Exception ex) {
